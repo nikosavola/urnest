@@ -8,6 +8,8 @@ exclude_path = ["tests"]
 exclude = [
   # The Finnish resolver often redirects in loops.
   "https?://urn\\.fi/.*",
+  # The Italian resolver serves an incomplete certificate chain, which command-line clients reject.
+  "nbn\\.depositolegale\\.it",
   # Placeholder addresses in the examples.
   "https?://example\\.(com|org)/.*",
 ]
