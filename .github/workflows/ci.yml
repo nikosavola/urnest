@@ -38,6 +38,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
+      - run: command -v pdftotext || sudo apt-get install --yes poppler-utils
       - run: just test
       - run: just package
   package-check:

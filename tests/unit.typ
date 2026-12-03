@@ -1,5 +1,6 @@
 // Unit tests. A failing assertion stops the compile, so `just test` fails.
 #import "/lib.typ": *
+#import "/src/urn.typ": nbn-resolvers, urn-of-link
 
 #let rewritten(entry) = urn-bibtex(entry).replace(regex("\\s+"), " ")
 
@@ -18,6 +19,11 @@
 #assert.eq(resolve-urn("https://example.com/x"), "https://example.com/x")
 #assert.eq(resolve-urn("urn:isbn:0451450523"), none)
 #assert.eq(resolve-urn("not a urn"), none)
+#assert.eq(resolve-urn("URN:NBN:fi:"), none)
+#assert.eq(resolve-urn("URN:NBN:fi:aalto 123"), none)
+#assert.eq(resolve-urn("URN:NBN:"), none)
+#assert.eq(resolve-urn("URN:NBN:fi:a%2Fb"), "https://urn.fi/URN:NBN:fi:a%2Fb")
+#assert.eq(resolve-urn("URN:NBN:fi:a%2"), none)
 #for (cc, resolver) in nbn-resolvers {
   assert.eq(resolve-urn("URN:NBN:" + cc + ":x-1"), resolver + "URN:NBN:" + cc + ":x-1")
 }
@@ -81,5 +87,12 @@
   "@book{a, url = {https://urn.fi/URN:NBN:fi:a-1}}\n@book{b, url = {https://example.com}}\n",
 )
 #assert.eq(urn-bibtex(bytes(two)), urn-bibtex(two))
+#assert.eq(urn-bibtex(urn-bibtex(two)), urn-bibtex(two))
+#assert(
+  urn-bibtex("@book{k,\r\n  urn = {URN:NBN:fi:a-1}\r\n}").contains(
+    "url = {https://urn.fi/URN:NBN:fi:a-1}",
+  ),
+)
+#assert.eq(urn-bibtex("@book{k, urn = {}}"), "@book{k, urn = {}}")
 
 Tests passed.

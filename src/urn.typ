@@ -22,12 +22,16 @@
 
 #let resolver-prefixes = (general-resolver, ..nbn-resolvers.values()).map(https-lower)
 
-/// The resolver link for a URN such as `URN:NBN:fi:aalto-202305213270`, or `none` when it is not an
-/// NBN. A full http(s) URL is returned as it is.
+// Name characters of RFC 8141: unreserved, sub-delims, ":", "@", "/" and percent-encoded bytes.
+#let nss = "(?:[A-Za-z0-9\\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})+"
+#let nbn = regex("(?i)^urn:nbn:([a-z]+)[:-]" + nss + "$")
+
+/// The resolver link for a URN such as `URN:NBN:fi:aalto-202305213270`, or `none` when it is not a
+/// well-formed NBN. A full http(s) URL is returned as it is.
 #let resolve-urn(raw) = {
   let urn = raw.trim()
   if urn.starts-with(regex("(?i)https?://")) { return urn }
-  let m = urn.match(regex("(?i)^urn:nbn:([a-z]+)[:-]"))
+  let m = urn.match(nbn)
   if m == none { return none }
   nbn-resolvers.at(lower(m.captures.first()), default: general-resolver) + urn
 }
@@ -65,11 +69,30 @@
 #let urn-field = bib-field("urn")
 #let url-field = bib-field("url")
 
+#let entry-key(entry) = {
+  let m = entry.match(regex("^@?\\w+\\s*\\{\\s*([^,\\s]+)\\s*,"))
+  if m == none { "?" } else { m.captures.first() }
+}
+
+// A well-formed URN in a namespace other than NBN is valid but has no resolver here.
+#let is-other-urn(raw) = (
+  raw.starts-with(regex("(?i)urn:[a-z0-9][a-z0-9-]{0,30}:."))
+    and not raw.starts-with(regex("(?i)urn:nbn:"))
+)
+
 #let rewrite-entry(entry) = {
   let m = entry.match(urn-field)
   if m == none { return entry }
-  let url = resolve-urn(m.captures.at(1).replace(regex("^[{\"]|[}\"]$"), ""))
-  if url == none { return entry }
+  let raw = m.captures.at(1).replace(regex("^[{\"]|[}\"]$"), "").trim()
+  if raw == "" { return entry }
+  let url = resolve-urn(raw)
+  if url == none {
+    assert(
+      is-other-urn(raw),
+      message: "entry " + entry-key(entry) + ": urn " + repr(raw) + " is not a well-formed NBN",
+    )
+    return entry
+  }
   // A URN is the persistent identifier, so it replaces any other link.
   entry
     .replace(url-field, m => m.captures.first())
