@@ -12,3 +12,6 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # Dependabot cannot parse lychee's `lychee-v` tags, so bump it by hand.
+      - dependency-name: https://github.com/lycheeverse/lychee
