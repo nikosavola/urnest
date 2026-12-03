@@ -4,6 +4,7 @@ default:
     @just --list
 
 BUILD_DIR := "build"
+PACKAGE_CHECK := "ghcr.io/typst/package-check@sha256:713c0fd1d79258f6772802512259b5b06e744d3cc833ac2dcb34710a8a6d63ca"
 
 # Keep in sync with the typstyle hook's args in .pre-commit-config.yaml.
 LINE_WIDTH := "100"
@@ -18,3 +19,41 @@ test:
 [group('format')]
 fmt:
     typstyle -i --line-width {{ LINE_WIDTH }} lib.typ src tests
+
+# Render the README example to example/example.png
+[group('build')]
+example:
+    typst compile --root . --format png --ppi 160 example/example.typ example/example.png
+
+# Assemble the Typst Universe bundle in build/packages/ and compile a document against it
+[group('package')]
+package:
+    #!/usr/bin/env sh
+    set -eu
+    name=$(sed -n 's/^name = "\(.*\)"/\1/p' typst.toml)
+    version=$(sed -n 's/^version = "\(.*\)"/\1/p' typst.toml)
+    root="{{ BUILD_DIR }}/packages"
+    out="$root/preview/$name/$version"
+    rm -rf "$root"
+    mkdir -p "$out/example"
+    cp typst.toml lib.typ README.md LICENSE "$out/"
+    cp -r src "$out/src"
+    # Excluded from the download but linked from the README.
+    for img in $(grep -o 'example/[a-z-]*\.png' README.md | sort -u); do
+        cp "$img" "$out/$img"
+    done
+    printf '#import "@preview/%s:%s": *\n@savola2023\n#urn-bibliography(read("/example/refs.bib"))\n' \
+        "$name" "$version" > {{ BUILD_DIR }}/consumer.typ
+    typst compile --root . --package-path "$root" {{ BUILD_DIR }}/consumer.typ {{ BUILD_DIR }}/consumer.pdf
+    echo "Bundle in $out"
+
+# Lint the bundle with typst-package-check, the tool Typst Universe runs on submissions (needs docker)
+[group('package')]
+package-check: package
+    #!/usr/bin/env sh
+    set -eu
+    name=$(sed -n 's/^name = "\(.*\)"/\1/p' typst.toml)
+    version=$(sed -n 's/^version = "\(.*\)"/\1/p' typst.toml)
+    # --offline skips the network checks, like whether the repository URL exists yet.
+    docker run --rm --platform linux/amd64 -v "$PWD/{{ BUILD_DIR }}/packages/preview/$name/$version":/data \
+        {{ PACKAGE_CHECK }} check --offline
