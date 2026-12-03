@@ -39,10 +39,10 @@ test:
 fmt:
     typstyle -i --line-width {{ LINE_WIDTH }} lib.typ src tests
 
-# Render the README example to example/example.png
+# Render the README example to example/example.svg
 [group('build')]
 example:
-    typst compile --root . --format png --ppi 160 example/example.typ example/example.png
+    typst compile --root . example/example.typ example/example.svg
 
 # Assemble the Typst Universe bundle in build/packages/ and compile a document against it
 [group('package')]
@@ -58,7 +58,7 @@ package:
     cp typst.toml lib.typ README.md LICENSE "$out/"
     cp -r src "$out/src"
     # Excluded from the download but linked from the README.
-    for img in $(grep -o 'example/[a-z-]*\.png' README.md | sort -u); do
+    for img in $(grep -oE 'example/[a-z-]+\.(png|svg)' README.md | sort -u); do
         cp "$img" "$out/$img"
     done
     printf '#import "@preview/%s:%s": *\n@savola2023\n#urn-bibliography(read("/example/refs.bib"))\n' \

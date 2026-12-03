@@ -1,4 +1,4 @@
-// Renders example/example.png for the README: `just example`.
+// Renders example/example.svg for the README: `just example`.
 #import "/lib.typ": urn-bibliography
 
 #set page(width: 14cm, height: auto, margin: 1cm)

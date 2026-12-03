@@ -4,7 +4,7 @@ Cite a thesis or report by its URN in Typst. Typst's bibliography ignores a BibT
 link. urnest turns the `urn` into a link to the national resolver and prints the URN as the link text, instead of a long
 URL.
 
-![A bibliography where each entry ends in a linked URN](example/example.png)
+![A bibliography where each entry ends in a linked URN](example/example.svg)
 
 It follows [sphinxcontrib-bibtex-urn](https://github.com/nikosavola/sphinxcontrib-bibtex-urn), which does the same for
 Sphinx. urnest handles `URN:NBN` identifiers, the National Bibliography Numbers that national libraries assign.
