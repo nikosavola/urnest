@@ -1,2 +1,5 @@
 /build/
 .DS_Store
+# Tytanic output
+/tests/*/out/
+/tests/*/diff/

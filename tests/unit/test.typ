@@ -1,4 +1,4 @@
-// Unit tests. A failing assertion stops the compile, so `just test` fails.
+// Unit tests. A failing assertion stops the compile, so the test fails.
 #import "/lib.typ": *
 #import "/src/urn.typ": nbn-resolvers, resolve-urn, urn-of-link
 

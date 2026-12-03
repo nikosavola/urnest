@@ -1,4 +1,4 @@
-// The links in the bibliography point at the resolver. `just test` also checks the text they show.
+// The links in the bibliography point at the resolver and show the URN.
 #import "/lib.typ": *
 
 #let bib = (
@@ -29,4 +29,8 @@ A link with its own text keeps it: #link("https://urn.fi/URN:NBN:fi:d-4")[my the
   )
   assert("https://example.com/c" in shown, message: "other links show their URL")
   assert("my thesis" in shown, message: "a link with its own text keeps it")
+  assert(
+    query(heading).any(h => h.body == [Sources]),
+    message: "bibliography arguments reach the bibliography",
+  )
 }

@@ -9,29 +9,20 @@ PACKAGE_CHECK := "ghcr.io/typst/package-check@sha256:713c0fd1d79258f677280251225
 # Keep in sync with the typstyle hook's args in .pre-commit-config.yaml.
 LINE_WIDTH := "100"
 
-# Run the unit, render and error tests (needs pdftotext from poppler)
+# Run the Tytanic tests, then check the text the render test prints (needs tt and pdftotext)
 [group('test')]
 test:
     #!/usr/bin/env sh
     set -eu
     mkdir -p {{ BUILD_DIR }}
-    typst compile --root . tests/unit.typ {{ BUILD_DIR }}/unit.pdf
-    typst compile --root . tests/render.typ {{ BUILD_DIR }}/render.pdf
-    typst compile --root . example/example.typ {{ BUILD_DIR }}/example.pdf
-    # The PDF text shows the URN, never the resolver URL.
+    tt run
+    # Typst lists links before the show rule runs, so only the PDF text shows what a reader sees.
+    typst compile --root . tests/render/test.typ {{ BUILD_DIR }}/render.pdf
     text=$(pdftotext -layout {{ BUILD_DIR }}/render.pdf -)
     for want in 'URN:NBN:fi:a-1' 'URN:NBN:fi:b-2' 'https://example.com/c' 'Sources' 'my thesis' '(A, 2001; B, 2002; C, 2003)'; do
         printf '%s' "$text" | grep -qF -- "$want" || { echo "render.pdf lacks '$want'" >&2; exit 1; }
     done
     if printf '%s' "$text" | grep -q 'urn\.fi'; then echo "render.pdf shows a resolver URL" >&2; exit 1; fi
-    for f in tests/errors/*.typ; do
-        want=$(sed -n '1s|^// expect: ||p' "$f")
-        [ -n "$want" ] || { echo "$f: first line must be '// expect: <message>'" >&2; exit 1; }
-        if got=$(typst compile --root . "$f" {{ BUILD_DIR }}/error.pdf 2>&1); then
-            echo "$f: compiled, but should fail" >&2; exit 1
-        fi
-        printf '%s' "$got" | grep -qF -- "$want" || { echo "$f: expected '$want', got:" >&2; echo "$got" >&2; exit 1; }
-    done
     echo "tests passed"
 
 # Format the Typst sources

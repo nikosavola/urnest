@@ -30,11 +30,16 @@ jobs:
           prek-version: 0.5.0
   test:
     name: Test on Typst ${{ matrix.typst-version }}
-    # The oldest Typst the manifest allows, and the newest.
+    # The oldest Typst the manifest allows, and the newest. Each Tytanic release runs the Typst
+    # version it is built on, so the two are paired.
     strategy:
       fail-fast: false
       matrix:
-        typst-version: [0.13.0, 0.15.1]
+        include:
+          - typst-version: 0.13.0
+            tytanic-version: 0.2.2
+          - typst-version: 0.15.1
+            tytanic-version: 0.4.1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -46,6 +51,9 @@ jobs:
       - uses: typst-community/setup-typst@fee4b65b091cc546f02ce3be15fad8760f38a108 # v5.3
         with:
           typst-version: ${{ matrix.typst-version }}
+      - uses: typst-community/setup-tytanic@91194b909ce8657f9010b1052bd098bb43d6dbcb # v1.1.0
+        with:
+          tytanic-version: ${{ matrix.tytanic-version }}
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
