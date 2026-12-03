@@ -9,9 +9,16 @@ repos:
         priority: 20
       - id: check-toml
         priority: 20
+      - id: check-merge-conflict
+        priority: 10
+      - id: check-case-conflict
+        priority: 10
+      - id: check-added-large-files
+        priority: 10
+      - id: check-symlinks
+        priority: 10
       - id: end-of-file-fixer
         priority: 30
-        exclude: \.png$
       - id: trailing-whitespace
         priority: 40
       - id: detect-private-key
@@ -23,7 +30,6 @@ repos:
     hooks:
       - id: codespell
         priority: 10
-        exclude: \.png$
   - repo: https://github.com/google/yamlfmt
     rev: v0.21.0
     hooks:
@@ -61,9 +67,36 @@ repos:
         args: [--wrap=120]
         additional_dependencies:
           - mdformat-gfm
-          - mdformat-gfm-alerts
-          - mdformat-frontmatter
-          - mdformat-footnote
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.40.0
+    hooks:
+      - id: check-github-workflows
+        priority: 10
+      - id: check-dependabot
+        priority: 10
+  - repo: https://github.com/ComPWA/taplo-pre-commit
+    rev: v0.9.3
+    hooks:
+      - id: taplo-format
+        priority: 10
+      - id: taplo-lint
+        priority: 20
+        args: [--no-schema]
+  - repo: https://github.com/FlamingTempura/bibtex-tidy
+    rev: v1.15.1
+    hooks:
+      - id: bibtex-tidy
+        priority: 10
+        files: ^example/refs\.bib$
+        args: [--align=1, --curly, --months, --sort, --duplicates, --strip-enclosing-braces]
+  - repo: https://github.com/lycheeverse/lychee
+    rev: lychee-v0.24.2
+    hooks:
+      - id: lychee
+        # Network checks flake in commit hooks. Run it with
+        # `prek run lychee --hook-stage manual --all-files`.
+        stages: [manual]
+        args: [--config, .github/lychee.toml, --no-progress]
   - repo: https://github.com/typstyle-rs/pre-commit-typstyle
     rev: v0.15.1
     hooks:
@@ -73,6 +106,13 @@ repos:
         args: [-i, --line-width, "100"]
   - repo: local
     hooks:
+      - id: check-version
+        priority: 10
+        name: check-version
+        entry: .github/check-version.sh
+        language: script
+        pass_filenames: false
+        files: ^(typst\.toml|README\.md|CHANGELOG\.md)$
       - id: just-fmt
         priority: 10
         name: just-fmt
