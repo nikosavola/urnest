@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- `urn-bibliography` reads BibTeX text and links each entry's `urn` field to the resolver of its country.
+- `urn-links` shows links to a resolver as the URN, including `url` fields written by hand.
+- `urn-bibtex` exposes the rewrite.
+- A malformed NBN stops the build and names the entry.
