@@ -1,15 +1,15 @@
 # urnest
 
-urnest adds URN support to Typst bibliographies. A BibTeX entry with a `urn` field gets a link to the right national
-resolver, and the link shows the URN instead of a long URL. It does for Typst what
-[sphinxcontrib-bibtex-urn](https://github.com/nikosavola/sphinxcontrib-bibtex-urn) does for Sphinx.
+urnest links `urn` fields in Typst bibliographies. A BibTeX entry with a `URN:NBN` identifier gets a link to the
+national resolver of its country, and the link shows the URN instead of a long URL. It follows
+[sphinxcontrib-bibtex-urn](https://github.com/nikosavola/sphinxcontrib-bibtex-urn), which does the same for Sphinx.
 
 ![A bibliography where each entry ends in a linked URN](example/example.png)
 
 ## Usage
 
 Typst's bibliography engine ignores a `urn` field. `urn-bibliography` rewrites each `urn` into a `url` before the engine
-reads the file. It takes the BibTeX text, so read your file with `read`:
+reads it. A package cannot read your files, so pass the BibTeX text with `read`:
 
 ```typst
 #import "@preview/urnest:0.1.0": urn-bibliography
@@ -37,11 +37,11 @@ Pass an array of texts to combine several files.
 ## Behavior
 
 - A `urn` field becomes the entry's `url`. It replaces a `url` already in the entry, because the URN is the persistent
-  identifier.
+  identifier. A `urn` that holds an http(s) address becomes the `url` as it is.
 - The link goes to the resolver of the URN's country. Other National Bibliography Numbers (NBNs) go to
   [nbn-resolving.org](https://nbn-resolving.org/).
-- Links to these resolvers show the URN, including a `url` field you wrote yourself.
-- The `URN:NBN` prefix and the country code are case-insensitive, as RFC 8141 requires.
+- Links to these resolvers show the URN, including a `url` field you wrote yourself. A link with its own text keeps it.
+- The `URN:NBN` prefix and the country code are case-insensitive.
 - An NBN that is not well formed stops the build and names the entry:
   `entry savola2023: urn "URN:NBN:fi:aalto 123" is not a well-formed NBN`.
 - A well-formed URN in another namespace, such as `urn:isbn:0451450523`, is left alone, and so is an empty `urn`.
@@ -55,34 +55,34 @@ Pass an array of texts to combine several files.
 | Hungary        | [nbn.urn.hu](https://nbn.urn.hu/resolver/)                        |
 | Italy          | [nbn.depositolegale.it](https://nbn.depositolegale.it/)           |
 | Netherlands    | [persistent-identifier.nl](https://www.persistent-identifier.nl/) |
-| Norway         | [nb.no](https://www.nb.no/)                                       |
+| Norway         | [urn.nb.no](https://urn.nb.no/)                                   |
 | Slovenia       | [nbn.si](https://nbn.si/)                                         |
 | Sweden         | [urn.kb.se](https://urn.kb.se/)                                   |
 
 ## Limits
 
-- Typst's bibliography has one link slot, and most styles print a `doi` in its place. An entry with a DOI and a URN then
-  shows only the DOI. Vancouver and council-of-science-editors show both.
-- Styles that never print links also hide the URN. Among the built-in styles, `american-physics-society`,
-  `american-institute-of-physics`, `nature` and `springer-basic` do this. IEEE, APA, Chicago, Harvard, MLA and Vancouver
-  show it. I checked this with Typst 0.15.1.
+- Most citation styles print a `doi` where they would print a link, so an entry with a DOI and a URN shows only the DOI.
+  Vancouver and council-of-science-editors show both.
+- Styles that never print links also hide the URN. In Typst 0.15.1 the built-in `american-physics-society`,
+  `american-institute-of-physics`, `nature` and `springer-basic` do this, and IEEE, APA, Chicago, Harvard, MLA and
+  Vancouver show the URN.
 - urnest reads BibTeX text. It does not rewrite Hayagriva YAML files.
-- It finds entries by their `@` at the start of a line, with regular expressions. A `urn = {...}` written inside another
-  field's text, for example in an abstract, would be rewritten too.
-
-Rewriting a file of 5000 entries (940 KiB) takes about 0.3 seconds on a laptop.
+- Only NBNs are linked. Their country code is the two-letter code of RFC 8458, and a sub-namespace such as `fi-fe2020`
+  counts as Finland.
+- It finds entries with regular expressions, by `@type{` at the start of a line. A `urn = {...}` written inside another
+  field's text, for example in an abstract, would be rewritten too. Braces nest up to three levels. String macros and
+  `#` concatenations are not expanded. Only the first `urn` field of an entry is used.
 
 ## Reference
 
 - `urn-bibliography(sources, ..args)`: a `bibliography` for BibTeX text, or for an array of texts.
-- `urn-links`: `#show: urn-links` shows every link to a resolver as its URN. `urn-bibliography` applies it to its own
+- `urn-links`: `#show: urn-links` shows each link to a resolver as its URN. `urn-bibliography` applies it to its own
   bibliography.
 - `urn-bibtex(text)`: the BibTeX text with each `urn` field rewritten into a `url` field.
-- `resolve-urn(urn)`: the resolver link for a well-formed NBN, or `none`.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) describes the checks and the release steps. The package needs Typst 0.13 or newer.
+The package needs Typst 0.13 or newer. The repository has CONTRIBUTING.md with the checks and the release steps.
 
 ## License
 
