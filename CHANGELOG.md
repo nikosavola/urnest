@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix a URN with a run of hyphens, such as `a--b`, linking to the wrong address. Hayagriva turned the run into a dash.
+
 ## 0.1.1
 
 Documentation only.

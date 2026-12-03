@@ -88,6 +88,10 @@
     and not raw.starts-with(regex("(?i)urn:nbn:"))
 )
 
+// Hayagriva reads `--` in a BibTeX value as an en dash, a url included. An empty group keeps the
+// hyphens apart.
+#let keep-hyphens(url) = url.replace(regex("-{2,}"), m => m.text.clusters().join("{}"))
+
 #let rewrite-entry(entry) = {
   if not entry.starts-with(entry-start) or entry.starts-with(not-an-entry) { return entry }
   let m = entry.match(urn-field)
@@ -108,7 +112,7 @@
     .replace(
       urn-field,
       count: 1,
-      m => m.captures.first() + "url = {" + url + "}" + m.captures.last(),
+      m => m.captures.first() + "url = {" + keep-hyphens(url) + "}" + m.captures.last(),
     )
 }
 

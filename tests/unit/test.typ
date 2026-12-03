@@ -66,6 +66,12 @@
   "@book{k, url = {https://example.com/x}}",
 )
 
+// Hayagriva turns `--` into an en dash, so hyphen runs are kept apart
+#assert.eq(
+  rewritten("@book{k, urn = {URN:NBN:fi:a--b---c-d}}"),
+  "@book{k, url = {https://urn.fi/URN:NBN:fi:a-{}-b-{}-{}-c-d}}",
+)
+
 // An existing url is replaced, wherever it sits and however deeply its value is braced
 #for (before, after) in (
   (
