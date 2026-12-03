@@ -3,6 +3,8 @@ max_retries = 3
 retry_wait_time = 2
 # 403 and 429 mean a site refuses automated checks, not that the link is dead.
 accept = [200, 204, 403, 429]
+# The test fixtures use made-up URNs.
+exclude_path = ["tests"]
 exclude = [
   # The Finnish resolver often redirects in loops.
   "https?://urn\\.fi/.*",

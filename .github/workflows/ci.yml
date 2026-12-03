@@ -4,16 +4,20 @@ on:
     branches:
       - main
   pull_request:
+  schedule:
+    - cron: 17 6 * * 1
   workflow_dispatch:
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   pre-commit:
+    name: Hooks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,6 +29,7 @@ jobs:
         with:
           prek-version: 0.5.0
   test:
+    name: Test on Typst ${{ matrix.typst-version }}
     # The oldest Typst the manifest allows, and the newest.
     strategy:
       fail-fast: false
@@ -32,6 +37,8 @@ jobs:
         typst-version: [0.13.0, 0.15.1]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +53,11 @@ jobs:
       - run: just test
       - run: just package
   package-check:
+    name: Package check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,3 +69,34 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just package-check
+  links:
+    name: Links
+    # Links go stale without a commit, so check them on the weekly run.
+    if: github.event_name != 'push' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: j178/prek-action@1382ad72dea72f9d53832f2bcb65b3e87a947204 # v3.0.1
+        with:
+          prek-version: 0.5.0
+          extra-args: lychee --hook-stage manual --all-files
+  ci:
+    name: CI
+    # One required check for branch protection.
+    if: always()
+    needs: [pre-commit, test, package-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "* | *" skipped "*) echo "needed jobs: $RESULTS"; exit 1 ;;
+          esac
