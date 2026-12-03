@@ -98,7 +98,7 @@ repos:
         stages: [manual]
         args: [--config, .github/lychee.toml, --no-progress]
   - repo: https://github.com/typstyle-rs/pre-commit-typstyle
-    rev: v0.15.1
+    rev: v0.15.3
     hooks:
       - id: typstyle
         priority: 10
