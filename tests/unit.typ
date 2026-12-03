@@ -1,6 +1,6 @@
 // Unit tests. A failing assertion stops the compile, so `just test` fails.
 #import "/lib.typ": *
-#import "/src/urn.typ": nbn-resolvers, urn-of-link
+#import "/src/urn.typ": nbn-resolvers, resolve-urn, urn-of-link
 
 #let rewritten(entry) = urn-bibtex(entry).replace(regex("\\s+"), " ")
 
@@ -14,9 +14,9 @@
 #assert.eq(resolve-urn("URN:NBN:de:101:1-2023"), "https://nbn-resolving.org/URN:NBN:de:101:1-2023")
 #assert.eq(
   resolve-urn("URN:NBN:no-12345"),
-  "https://www.nb.no/idtjeneste/search.jsf?urn=URN:NBN:no-12345",
+  "https://urn.nb.no/URN:NBN:no-12345",
 )
-#assert.eq(resolve-urn("https://example.com/x"), "https://example.com/x")
+#assert.eq(resolve-urn("https://example.com/x"), none)
 #assert.eq(resolve-urn("urn:isbn:0451450523"), none)
 #assert.eq(resolve-urn("not a urn"), none)
 #assert.eq(resolve-urn("URN:NBN:fi:"), none)
@@ -33,7 +33,7 @@
 #assert.eq(urn-of-link("http://URN.fi/urn:nbn:fi:aalto-1"), "urn:nbn:fi:aalto-1")
 #assert.eq(urn-of-link("https://nbn-resolving.org/URN:NBN:de:101:1-2023"), "URN:NBN:de:101:1-2023")
 #assert.eq(
-  urn-of-link("https://www.nb.no/idtjeneste/search.jsf?urn=URN:NBN:no-12345"),
+  urn-of-link("https://urn.nb.no/URN:NBN:no-12345"),
   "URN:NBN:no-12345",
 )
 #assert.eq(urn-of-link("https://example.com/URN:NBN:fi:aalto-1"), none)
@@ -53,22 +53,57 @@
   rewritten("@book{k,\n  URN = URN:NBN:fi:a-1\n}"),
   "@book{k, url = {https://urn.fi/URN:NBN:fi:a-1} }",
 )
-#assert(
-  urn-bibtex(
-    "@book{k,\n  url = {https://example.com/a.pdf},\n  urn = {URN:NBN:se:b-2}\n}",
-  ).contains(
+#assert.eq(
+  rewritten("@book{k,\n  urn =\n    {URN:NBN:fi:a-1}\n}"),
+  "@book{k, url = {https://urn.fi/URN:NBN:fi:a-1} }",
+)
+#assert.eq(
+  rewritten("@book{k,\n\turn = {{URN:NBN:fi:a-1}}\n}"),
+  "@book{k, url = {https://urn.fi/URN:NBN:fi:a-1} }",
+)
+#assert.eq(
+  rewritten("@book{k, urn = {https://example.com/x}}"),
+  "@book{k, url = {https://example.com/x}}",
+)
+
+// An existing url is replaced, wherever it sits and however deeply its value is braced
+#for (before, after) in (
+  (
+    "url = {https://example.com/a.pdf}, urn = {URN:NBN:se:b-2}",
     "url = {https://urn.kb.se/URN:NBN:se:b-2}",
   ),
+  (
+    "urn = {URN:NBN:se:b-2}, url = {https://example.com/a.pdf}",
+    "url = {https://urn.kb.se/URN:NBN:se:b-2}, ",
+  ),
+  (
+    "URL = {https://example.com/a.pdf}, urn = {URN:NBN:se:b-2}",
+    "url = {https://urn.kb.se/URN:NBN:se:b-2}",
+  ),
+  (
+    "url = {https://e.org/{{a}}/b}, urn = {URN:NBN:fi:a-1}",
+    "url = {https://urn.fi/URN:NBN:fi:a-1}",
+  ),
+  (
+    "doi = {10.1/x}, urn = {URN:NBN:fi:a-1}",
+    "doi = {10.1/x}, url = {https://urn.fi/URN:NBN:fi:a-1}",
+  ),
+) {
+  assert.eq(rewritten("@book{k, " + before + "}"), "@book{k, " + after + "}")
+}
+
+// Each entry gets its own link, however it is laid out
+#assert.eq(
+  urn-bibtex("@book{a, urn = {URN:NBN:fi:a-1}}\n  @book{b, urn = {URN:NBN:se:b-2}}"),
+  "@book{a, url = {https://urn.fi/URN:NBN:fi:a-1}}\n  @book{b, url = {https://urn.kb.se/URN:NBN:se:b-2}}",
 )
-#assert(
-  not urn-bibtex(
-    "@book{k,\n  url = {https://example.com/a.pdf},\n  urn = {URN:NBN:se:b-2}\n}",
-  ).contains("example.com"),
+#assert.eq(
+  urn-bibtex("@book{a, url = {https://example.com/a}}\n @book{b, urn = {URN:NBN:fi:b-1}}"),
+  "@book{a, url = {https://example.com/a}}\n @book{b, url = {https://urn.fi/URN:NBN:fi:b-1}}",
 )
-#assert(
-  not urn-bibtex(
-    "@book{k,\n  url = {https://urn.fi/URN:NBN:fi:a-1},\n  urn = {URN:NBN:fi:a-1}\n}",
-  ).contains("url = {https://urn.fi/URN:NBN:fi:a-1},"),
+#assert.eq(
+  urn-bibtex("@book(a, urn = {URN:NBN:fi:a-1})"),
+  "@book(a, url = {https://urn.fi/URN:NBN:fi:a-1})",
 )
 
 // Left alone
@@ -76,23 +111,25 @@
   "@book{k, title = {No urn}, url = {https://example.com}}",
   "@book{k,\n  % urn = {URN:NBN:fi:commented-1},\n  title = {T}\n}",
   "@book{k, urn = {urn:isbn:0451450523}, url = {https://example.com}}",
-  "@book{k, title = {The turn of the screw}, author = {Author, Some Urn}}",
+  "@book{k, saturn = {x}, eprint-urn = {y}}",
+  "@comment{k, urn = {hello}}",
+  "@string{urn = \"hello\"}",
+  "@book{k, urn = {}}",
+  "just text, urn = {not an entry}",
 )
 #for entry in untouched { assert.eq(urn-bibtex(entry), entry) }
 
-// Only the entry with a urn changes, and entries stay in order
-#let two = "@book{a, urn = {URN:NBN:fi:a-1}}\n@book{b, url = {https://example.com}}\n"
+// Entries stay in order, with the text around them
+#let two = "% header\n@book{a, urn = {URN:NBN:fi:a-1}}\n\n@book{b, url = {https://example.com}}\n"
 #assert.eq(
   urn-bibtex(two),
-  "@book{a, url = {https://urn.fi/URN:NBN:fi:a-1}}\n@book{b, url = {https://example.com}}\n",
+  "% header\n@book{a, url = {https://urn.fi/URN:NBN:fi:a-1}}\n\n@book{b, url = {https://example.com}}\n",
 )
 #assert.eq(urn-bibtex(bytes(two)), urn-bibtex(two))
 #assert.eq(urn-bibtex(urn-bibtex(two)), urn-bibtex(two))
-#assert(
-  urn-bibtex("@book{k,\r\n  urn = {URN:NBN:fi:a-1}\r\n}").contains(
-    "url = {https://urn.fi/URN:NBN:fi:a-1}",
-  ),
+#assert.eq(
+  urn-bibtex("@book{k,\r\n  url = {https://example.com},\r\n  urn = {URN:NBN:fi:a-1}\r\n}"),
+  "@book{k,\r\n  \r\n  url = {https://urn.fi/URN:NBN:fi:a-1}\r\n}",
 )
-#assert.eq(urn-bibtex("@book{k, urn = {}}"), "@book{k, urn = {}}")
 
 Tests passed.

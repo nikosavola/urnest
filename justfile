@@ -9,7 +9,7 @@ PACKAGE_CHECK := "ghcr.io/typst/package-check@sha256:713c0fd1d79258f677280251225
 # Keep in sync with the typstyle hook's args in .pre-commit-config.yaml.
 LINE_WIDTH := "100"
 
-# Run the unit and rendering tests, then check that each file in tests/errors/ fails with the message it expects
+# Run the unit, render and error tests (needs pdftotext from poppler)
 [group('test')]
 test:
     #!/usr/bin/env sh
@@ -17,14 +17,16 @@ test:
     mkdir -p {{ BUILD_DIR }}
     typst compile --root . tests/unit.typ {{ BUILD_DIR }}/unit.pdf
     typst compile --root . tests/render.typ {{ BUILD_DIR }}/render.pdf
-    # Links appear in the PDF text as the URN, never as the resolver URL (needs pdftotext from poppler).
+    typst compile --root . example/example.typ {{ BUILD_DIR }}/example.pdf
+    # The PDF text shows the URN, never the resolver URL.
     text=$(pdftotext -layout {{ BUILD_DIR }}/render.pdf -)
-    for want in 'URN:NBN:fi:a-1' 'URN:NBN:fi:b-2' 'https://example.com/c' 'Sources' '(A, 2001; B, 2002; C, 2003)'; do
+    for want in 'URN:NBN:fi:a-1' 'URN:NBN:fi:b-2' 'https://example.com/c' 'Sources' 'my thesis' '(A, 2001; B, 2002; C, 2003)'; do
         printf '%s' "$text" | grep -qF -- "$want" || { echo "render.pdf lacks '$want'" >&2; exit 1; }
     done
     if printf '%s' "$text" | grep -q 'urn\.fi'; then echo "render.pdf shows a resolver URL" >&2; exit 1; fi
     for f in tests/errors/*.typ; do
         want=$(sed -n '1s|^// expect: ||p' "$f")
+        [ -n "$want" ] || { echo "$f: first line must be '// expect: <message>'" >&2; exit 1; }
         if got=$(typst compile --root . "$f" {{ BUILD_DIR }}/error.pdf 2>&1); then
             echo "$f: compiled, but should fail" >&2; exit 1
         fi
@@ -64,7 +66,7 @@ package:
     typst compile --root . --package-path "$root" {{ BUILD_DIR }}/consumer.typ {{ BUILD_DIR }}/consumer.pdf
     echo "Bundle in $out"
 
-# Lint the bundle with typst-package-check, the tool Typst Universe runs on submissions (needs docker)
+# Lint the bundle with typst-package-check, the linter Universe runs (needs docker)
 [group('package')]
 package-check: package
     #!/usr/bin/env sh

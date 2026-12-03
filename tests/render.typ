@@ -13,7 +13,10 @@
 
 #urn-bibliography(bib, style: "apa", title: [Sources])
 
-#context {
+A link with its own text keeps it: #link("https://urn.fi/URN:NBN:fi:d-4")[my thesis].
+
+// Links are only locatable from Typst 0.14.
+#context if sys.version >= version(0, 14, 0) {
   let links = query(link)
   let dests = links.map(l => l.dest)
   let shown = links.map(l => l.body.text)
@@ -25,4 +28,5 @@
     message: "resolver links show the URN",
   )
   assert("https://example.com/c" in shown, message: "other links show their URL")
+  assert("my thesis" in shown, message: "a link with its own text keeps it")
 }
