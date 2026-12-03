@@ -43,6 +43,8 @@ fmt:
 [group('build')]
 example:
     typst compile --root . example/example.typ example/example.svg
+    # Typst writes no final newline, which the end-of-file hook wants.
+    printf '\n' >> example/example.svg
 
 # Assemble the Typst Universe bundle in build/packages/ and compile a document against it
 [group('package')]
