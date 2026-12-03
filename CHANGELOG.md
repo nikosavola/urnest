@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+Documentation only.
+
+- Rewrite the README.
+- Show the README example as a vector SVG instead of a PNG.
+
 ## 0.1.0
 
 First release.
