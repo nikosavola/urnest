@@ -79,7 +79,7 @@ urnest reads BibTeX with regular expressions, not a parser.
 
 - It takes BibTeX text only, not Hayagriva YAML.
 - It finds an entry by `@type{` at the start of a line. A `urn = {...}` written inside another field, for example an
-  abstract, would be rewritten too.
+  abstract, or in free text after an entry, would be rewritten too.
 - Braces nest up to three levels. String macros and `#` concatenations are not expanded.
 - Only the first `urn` field of an entry is used.
 - The country code is the two-letter code of RFC 8458. A sub-namespace such as `fi-fe2020` counts as Finland.

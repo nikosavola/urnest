@@ -25,6 +25,21 @@ test:
     if printf '%s' "$text" | grep -q 'urn\.fi'; then echo "render.pdf shows a resolver URL" >&2; exit 1; fi
     echo "tests passed"
 
+# Run the property tests on random seeds, for more cases than `test` does. Needs only typst.
+[group('test')]
+soak runs="20" cases="1000":
+    #!/usr/bin/env sh
+    set -eu
+    mkdir -p {{ BUILD_DIR }}
+    for _ in $(seq 1 {{ runs }}); do
+        seed=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
+        echo "seed $seed"
+        for t in props-urn props-bibtex props-fuzz props-render; do
+            typst compile --root . --input "seed=$seed" --input "cases={{ cases }}" \
+                "tests/$t/test.typ" {{ BUILD_DIR }}/soak.pdf
+        done
+    done
+
 # Format the Typst sources
 [group('format')]
 fmt:

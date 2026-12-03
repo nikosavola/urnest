@@ -60,6 +60,9 @@ jobs:
       - run: command -v pdftotext || { sudo apt-get update && sudo apt-get install --yes poppler-utils; }
       - run: just test
       - run: just package
+      # Fresh seeds on the weekly run find what the fixed seed misses.
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: just soak
   package-check:
     name: Package check
     runs-on: ubuntu-latest
