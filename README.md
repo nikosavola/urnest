@@ -14,7 +14,7 @@ Sphinx. urnest handles `URN:NBN` identifiers, the National Bibliography Numbers 
 Replace `bibliography` with `urn-bibliography`. A package cannot read your files, so pass the BibTeX text with `read`:
 
 ```typst
-#import "@preview/urnest:0.1.1": urn-bibliography
+#import "@preview/urnest:0.1.2": urn-bibliography
 
 A thesis with a Finnish URN @savola2023.
 
