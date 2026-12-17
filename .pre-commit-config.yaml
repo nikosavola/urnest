@@ -83,7 +83,7 @@ repos:
         priority: 20
         args: [--no-schema]
   - repo: https://github.com/FlamingTempura/bibtex-tidy
-    rev: v1.15.1
+    rev: v1.16.1
     hooks:
       - id: bibtex-tidy
         priority: 10
